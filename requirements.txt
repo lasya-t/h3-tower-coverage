@@ -1,0 +1,5 @@
+h3>=4.0
+folium>=0.15
+numpy>=1.26
+pandas>=2.1
+pytest>=8.0
