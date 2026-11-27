@@ -31,6 +31,17 @@ def towers(n: int = 60, seed: int = 0) -> pd.DataFrame:
     return pd.DataFrame({"tower_id": [f"T{i:03d}" for i in range(n)], "lat": lat, "lon": lon})[keep].reset_index(drop=True)
 
 
+def expected_rsrp(lat, lon, tw: pd.DataFrame) -> np.ndarray:
+    """The signal the propagation model predicts with no noise: distance loss plus dead-zone terrain loss."""
+    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
+    d = np.min(np.stack([km(lat, lon, t.lat, t.lon) for t in tw.itertuples()]), axis=0)
+    rsrp = -70 - 22 * np.log10(np.maximum(d, 0.05) / 0.05)
+    for _, zl, zo, r, loss in DEAD_ZONES:
+        dz = km(lat, lon, zl, zo)
+        rsrp = np.where(dz < r, rsrp - loss * (1 - dz / r), rsrp)
+    return rsrp
+
+
 def readings(tw: pd.DataFrame, n: int = 120_000, seed: int = 1) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     # people cluster: 70% near towns (around towers), 30% spread out
